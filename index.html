@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>PSN-DAP — Digital Assessment Platform</title>
+<style>
+  :root{--ink:#111;--muted:#555;--line:#c9c9c9;--bg:#fafafa;--accent:#0b5;--warn:#c60;--err:#c33;--card:#fff;--brand:#0b3d7a}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
+  header{background:var(--brand);color:#fff;padding:14px 22px;display:flex;align-items:center;justify-content:space-between}
+  header h1{margin:0;font-size:16px;letter-spacing:.3px}
+  header .tag{font-size:11px;opacity:.85}
+  .container{max-width:1100px;margin:0 auto;padding:20px}
+  .tabs{display:flex;border-bottom:2px solid var(--line);margin-bottom:18px;flex-wrap:wrap}
+  .tab{padding:10px 16px;cursor:pointer;border:none;background:none;font-size:14px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-2px}
+  .tab.active{color:var(--brand);border-color:var(--brand);font-weight:600}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px;margin-bottom:16px}
+  .card h2{margin:0 0 12px;font-size:15px;color:var(--brand);border-bottom:1px solid var(--line);padding-bottom:6px}
+  .card h3{margin:14px 0 8px;font-size:13px;color:var(--ink)}
+  .grid{display:grid;gap:12px}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:1fr 1fr 1fr}
+  .g4{grid-template-columns:1fr 1fr 1fr 1fr}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+  input[type=text],input[type=number],input[type=date],select,textarea{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:4px;font:inherit;background:#fff}
+  textarea{min-height:60px;resize:vertical}
+  .radio-row{display:flex;gap:6px;flex-wrap:wrap}
+  .radio-row label{background:#f0f0f0;padding:6px 10px;border-radius:4px;cursor:pointer;margin:0;font-size:12px;color:var(--ink);border:1px solid transparent}
+  .radio-row input{display:none}
+  .radio-row input:checked+span{color:#fff}
+  .radio-row label:has(input:checked){background:var(--brand);border-color:var(--brand);color:#fff}
+  .domain-table{width:100%;border-collapse:collapse;margin-top:6px}
+  .domain-table th,.domain-table td{border:1px solid var(--line);padding:8px;text-align:center;font-size:12px}
+  .domain-table th{background:#f0f4f9}
+  .domain-table td:first-child{text-align:left;font-weight:500}
+  .domain-table input[type=radio]{transform:scale(1.2);cursor:pointer}
+  .sbm-tags{display:flex;gap:8px;flex-wrap:wrap}
+  .sbm-tags label{background:#f7f7f7;padding:6px 10px;border:1px solid var(--line);border-radius:4px;cursor:pointer;font-size:12px}
+  .sbm-tags label:has(input:checked){background:#fff4e0;border-color:var(--warn)}
+  .result-box{background:linear-gradient(90deg,#eaf4ff,#f0faf0);border:2px solid var(--brand);border-radius:6px;padding:14px;margin:12px 0}
+  .result-box .big{font-size:20px;font-weight:700;color:var(--brand)}
+  .result-box .row{display:flex;gap:20px;flex-wrap:wrap;margin-top:6px}
+  .result-box .row div{font-size:12px}
+  .result-box .row strong{color:var(--ink)}
+  .flag{background:#fff4e0;border-left:3px solid var(--warn);padding:8px 12px;margin:8px 0;font-size:12px;border-radius:0 4px 4px 0}
+  .flag.err{background:#ffecec;border-color:var(--err)}
+  .flag.ok{background:#e8f7ee;border-color:var(--accent)}
+  .btn{background:var(--brand);color:#fff;border:none;padding:9px 18px;border-radius:4px;cursor:pointer;font:inherit;font-weight:500}
+  .btn.secondary{background:#666}
+  .btn.ghost{background:none;color:var(--brand);border:1px solid var(--brand)}
+  .btn:hover{opacity:.9}
+  .row-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+  .expense-table{width:100%;border-collapse:collapse;font-size:12px}
+  .expense-table th,.expense-table td{border:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
+  .expense-table th{background:#f0f4f9}
+  .expense-table input{border:none;padding:4px;width:100%;background:transparent}
+  .expense-table input:focus{outline:1px solid var(--brand);background:#fff}
+  .expense-table td.num{text-align:right;width:110px}
+  .expense-table tfoot td{background:#fafafa;font-weight:600}
+  .registry-table{width:100%;border-collapse:collapse;font-size:13px}
+  .registry-table th,.registry-table td{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+  .registry-table th{background:#f0f4f9;font-weight:600}
+  .registry-table tr:hover{background:#f7f9fc;cursor:pointer}
+  .badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600}
+  .b-a{background:#e6f4ea;color:#1a7a3a}
+  .b-b{background:#fff2d6;color:#a56d00}
+  .b-c{background:#fde2e2;color:#a12626}
+  .b-p{background:#e0e0e0;color:#444}
+  .b-t{background:#d4e8ff;color:#0a4c8c}
+  .b-r{background:#f3e0ff;color:#5b0a8c}
+  .b-overdue{background:#fde2e2;color:#a12626}
+  .b-due{background:#fff2d6;color:#a56d00}
+  .b-ok{background:#e6f4ea;color:#1a7a3a}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px}
+  .stat .n{font-size:24px;font-weight:700;color:var(--brand)}
+  .stat .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .diag-picker{position:relative}
+  .diag-suggest{position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid var(--line);max-height:220px;overflow-y:auto;z-index:10;display:none;border-radius:0 0 4px 4px}
+  .diag-suggest.show{display:block}
+  .diag-suggest div{padding:6px 10px;cursor:pointer;font-size:12px;border-bottom:1px solid #eee}
+  .diag-suggest div:hover{background:#f0f4f9}
+  .diag-suggest .typical{color:var(--muted);font-size:11px;margin-left:4px}
+  .step-nav{display:flex;justify-content:space-between;align-items:center;margin:20px 0 10px}
+  .steps{display:flex;gap:0;font-size:12px}
+  .step{padding:6px 14px;background:#eee;color:var(--muted)}
+  .step.active{background:var(--brand);color:#fff;font-weight:600}
+  .step.done{background:#c8e6c9;color:#1a7a3a}
+  .hidden{display:none!important}
+  .conf{text-align:center;color:var(--muted);font-size:11px;letter-spacing:2px;margin:8px 0}
+  @media print{
+    header,.tabs,.step-nav,.btn,.row-actions,.tab,.no-print{display:none!important}
+    body{background:#fff;font-size:11px}
+    .container{max-width:100%;padding:0}
+    .card{border:none;box-shadow:none;padding:8px 0}
+    .card h2{color:#000}
+    .print-only{display:block!important}
+    .page-break{page-break-before:always}
+  }
+  .print-only{display:none}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>PSN-DAP · DIGITAL ASSESSMENT PLATFORM</h1>
+    <div class="tag">Digital Appendix 'B' · Revised Categorisation & Stipend Framework · Pilot Build</div>
+  </div>
+  <div class="tag">v0.1 · Prototype</div>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab active" data-tab="dash">Dashboard</button>
+    <button class="tab" data-tab="new">New Assessment</button>
+    <button class="tab" data-tab="registry">Registry</button>
+    <button class="tab" data-tab="framework">Framework Reference</button>
+  </div>
+
+  <!-- ============= DASHBOARD ============= -->
+  <div id="tab-dash" class="tab-panel">
+    <div class="stats">
+      <div class="stat"><div class="n" id="st-total">0</div><div class="l">Total PSNs</div></div>
+      <div class="stat"><div class="n" id="st-catc">0</div><div class="l">Cat C (auto-stipend)</div></div>
+      <div class="stat"><div class="n" id="st-sbm">0</div><div class="l">SBM YES cases</div></div>
+      <div class="stat"><div class="n" id="st-overdue">0</div><div class="l">Reviews overdue</div></div>
+    </div>
+    <div class="card">
+      <h2>Reassessments due</h2>
+      <table class="registry-table" id="review-tbl"><thead><tr><th>PSN No</th><th>Name</th><th>Category</th><th>Status</th><th>Review due</th><th></th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="card">
+      <h2>Category distribution</h2>
+      <div id="dist"></div>
+    </div>
+    <div class="card">
+      <h2>How this maps to your documents</h2>
+      <p style="margin:6px 0;color:var(--muted);font-size:13px">
+        This prototype implements the <b>Revised Assessment Proforma</b> and the <b>Consolidated Final Appendix</b> as executable logic:
+        Overall Category is computed as <code>max(ADL, Mobility, Communication, Cognition)</code> per para 4;
+        Status governs the review schedule per para 5; SBM sub-tags per para 6 gate stipend consideration for Cat A/B;
+        the ~90-condition disease table auto-suggests typical range/status and flags mismatches;
+        retired terminology (para 11) is blocked at entry.
+      </p>
+    </div>
+  </div>
+
+  <!-- ============= NEW ASSESSMENT ============= -->
+  <div id="tab-new" class="tab-panel hidden">
+    <div class="conf print-only">CONFIDENTIAL — Appendix 'B' To AHQ/75646/Policy/PSN</div>
+    <div class="step-nav no-print">
+      <div class="steps">
+        <div class="step active" data-step="1">1. Parents (Part I)</div>
+        <div class="step" data-step="2">2. Specialist (Part II)</div>
+        <div class="step" data-step="3">3. SBM & Stipend (Part III)</div>
+      </div>
+      <div>
+        <button class="btn secondary" onclick="prevStep()">Back</button>
+        <button class="btn" onclick="nextStep()">Next</button>
+      </div>
+    </div>
+
+    <!-- STEP 1: PART I -->
+    <div class="step-panel" data-panel="1">
+      <div class="card">
+        <h2>PART I — To be filled by Parents / Moavin Cell</h2>
+        <div class="grid g3">
+          <div><label>Child Name</label><input type="text" id="p-name"></div>
+          <div><label>PSN No</label><input type="text" id="p-psn"></div>
+          <div><label>Date of Birth</label><input type="date" id="p-dob"></div>
+          <div><label>Gender</label><select id="p-gender"><option>Male</option><option>Female</option></select></div>
+          <div><label>PAF Base</label><input type="text" id="p-base" value="PAF Base Islamabad"></div>
+          <div><label>Disability Certificate (NCRDP/CRDP)</label><select id="p-cert"><option>Yes</option><option>No</option><option>Pending</option></select></div>
+          <div><label>School Going</label><select id="p-school"><option>Yes — Special</option><option>Yes — Normal</option><option>No</option></select></div>
+          <div><label>School Name</label><input type="text" id="p-schname"></div>
+          <div><label>Previous assistive aid year</label><input type="text" id="p-aid"></div>
+        </div>
+        <h3>Father's Particulars</h3>
+        <div class="grid g4">
+          <div><label>Rank</label><input type="text" id="p-rank"></div>
+          <div><label>Name</label><input type="text" id="p-fname"></div>
+          <div><label>Svc No</label><input type="text" id="p-svc"></div>
+          <div><label>Unit</label><input type="text" id="p-unit"></div>
+          <div><label>Mobile</label><input type="text" id="p-mob"></div>
+          <div><label>Sponsoring Officer</label><input type="text" id="p-spons"></div>
+        </div>
+        <h3>Address</h3>
+        <div class="grid g2">
+          <div><label>Current</label><textarea id="p-addr-c"></textarea></div>
+          <div><label>Permanent</label><textarea id="p-addr-p"></textarea></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 2: PART II -->
+    <div class="step-panel hidden" data-panel="2">
+      <div class="card">
+        <h2>PART II — Specialist Assessment</h2>
+        <div class="grid g2">
+          <div class="diag-picker">
+            <label>Diagnosis (ICD-11) — start typing</label>
+            <input type="text" id="d-diag" autocomplete="off" oninput="suggestDiag(this.value)" onblur="setTimeout(()=>document.getElementById('diag-suggest').classList.remove('show'),200)">
+            <div class="diag-suggest" id="diag-suggest"></div>
+          </div>
+          <div><label>Congenital?</label><select id="d-cong"><option>Yes</option><option>No</option></select></div>
+        </div>
+        <div><label>Brief history / treatment status</label><textarea id="d-hist"></textarea></div>
+        <div id="diag-flags"></div>
+
+        <h3>Functional Domain Grading (para 4)</h3>
+        <p style="color:var(--muted);font-size:12px;margin:4px 0 10px">Grade each domain. Overall Category = highest domain grade.</p>
+        <table class="domain-table" id="domain-tbl">
+          <thead><tr><th style="width:38%">Domain</th><th>None</th><th>Cat A</th><th>Cat B</th><th>Cat C</th></tr></thead>
+          <tbody>
+            <tr data-domain="adl"><td>ADL & self-care (feeding, dressing, toileting, transfers)</td>
+              <td><input type="radio" name="adl" value="0" onchange="computeCat()"></td>
+              <td><input type="radio" name="adl" value="1" onchange="computeCat()"></td>
+              <td><input type="radio" name="adl" value="2" onchange="computeCat()"></td>
+              <td><input type="radio" name="adl" value="3" onchange="computeCat()"></td></tr>
+            <tr data-domain="mob"><td>Mobility (gait, transfers, hand function, endurance)</td>
+              <td><input type="radio" name="mob" value="0" onchange="computeCat()"></td>
+              <td><input type="radio" name="mob" value="1" onchange="computeCat()"></td>
+              <td><input type="radio" name="mob" value="2" onchange="computeCat()"></td>
+              <td><input type="radio" name="mob" value="3" onchange="computeCat()"></td></tr>
+            <tr data-domain="com"><td>Communication (speech, hearing, language, social)</td>
+              <td><input type="radio" name="com" value="0" onchange="computeCat()"></td>
+              <td><input type="radio" name="com" value="1" onchange="computeCat()"></td>
+              <td><input type="radio" name="com" value="2" onchange="computeCat()"></td>
+              <td><input type="radio" name="com" value="3" onchange="computeCat()"></td></tr>
+            <tr data-domain="cog"><td>Cognition & behaviour (learning, safety, mental health)</td>
+              <td><input type="radio" name="cog" value="0" onchange="computeCat()"></td>
+              <td><input type="radio" name="cog" value="1" onchange="computeCat()"></td>
+              <td><input type="radio" name="cog" value="2" onchange="computeCat()"></td>
+              <td><input type="radio" name="cog" value="3" onchange="computeCat()"></td></tr>
+          </tbody>
+        </table>
+
+        <div class="result-box" id="result-box">
+          <div>Overall Category: <span class="big" id="r-cat">—</span></div>
+          <div class="row">
+            <div>Domain profile: <strong id="r-profile">—</strong></div>
+            <div>Auto-stipend: <strong id="r-stipend">—</strong></div>
+          </div>
+          <div id="r-flags"></div>
+        </div>
+
+        <div class="grid g2">
+          <div>
+            <label>Clinical Status</label>
+            <div class="radio-row">
+              <label><input type="radio" name="status" value="P" onchange="onStatusChange()"><span>P — Permanent</span></label>
+              <label><input type="radio" name="status" value="T" onchange="onStatusChange()"><span>T — Temporary</span></label>
+              <label><input type="radio" name="status" value="R" onchange="onStatusChange()"><span>R — Under Review</span></label>
+            </div>
+          </div>
+          <div>
+            <label>Support-Burden Modifier (SBM)</label>
+            <div class="radio-row">
+              <label><input type="radio" name="sbm" value="NO" onchange="onSbmChange()"><span>NO</span></label>
+              <label><input type="radio" name="sbm" value="YES" onchange="onSbmChange()"><span>YES → complete Part III</span></label>
+            </div>
+          </div>
+        </div>
+
+        <div id="sbm-tags-wrap" class="hidden">
+          <h3>SBM Sub-tags (tick all that apply, para 6)</h3>
+          <div class="sbm-tags">
+            <label><input type="checkbox" name="sbmtag" value="AT"> AT — Assistive tech / prosthesis</label>
+            <label><input type="checkbox" name="sbmtag" value="PA"> PA — Personal assistance ≥4h/day</label>
+            <label><input type="checkbox" name="sbmtag" value="HM"> HM — High medical burden</label>
+            <label><input type="checkbox" name="sbmtag" value="ES"> ES — Educational support</label>
+            <label><input type="checkbox" name="sbmtag" value="CS"> CS — Communication support</label>
+            <label><input type="checkbox" name="sbmtag" value="SA"> SA — Safety supervision</label>
+          </div>
+        </div>
+
+        <div class="grid g2" style="margin-top:14px">
+          <div><label>Assistive Aid Recommended</label><textarea id="d-aid"></textarea></div>
+          <div><label>Referred to (if required)</label><textarea id="d-ref"></textarea></div>
+        </div>
+        <div><label>Clinical rationale for Category, Status & SBM</label><textarea id="d-rat"></textarea></div>
+        <div><label>Review date / trigger</label><input type="text" id="d-review" placeholder="Auto-computed from Status"></div>
+        <div class="grid g2" style="margin-top:10px">
+          <div><label>Specialist name</label><input type="text" id="d-spec"></div>
+          <div><label>Date</label><input type="date" id="d-date"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 3: PART III -->
+    <div class="step-panel hidden" data-panel="3">
+      <div class="card">
+        <h2>PART III — SBM & Monthly Stipend Proforma</h2>
+        <div id="part3-lock" class="flag">Part III unlocks only when SBM = YES or Category = Cat C.</div>
+        <div id="part3-content" class="hidden">
+          <p style="color:var(--muted);font-size:12px">Complete for stipend calculation. Amounts in PKR.</p>
+          <table class="expense-table" id="exp-tbl">
+            <thead><tr><th style="width:34%">Category</th><th>Item / Specification</th><th style="width:70px">Qty/mo</th><th class="num">Price/unit</th><th class="num">Monthly (Rs)</th></tr></thead>
+            <tbody></tbody>
+            <tfoot><tr><td colspan="4" style="text-align:right">TOTAL MONTHLY EXPENDITURE</td><td class="num" id="exp-total">Rs. 0</td></tr></tfoot>
+          </table>
+          <div class="grid g2" style="margin-top:12px">
+            <div><label>Recommended Monthly Stipend (Rs)</label><input type="number" id="rec-stipend" oninput="checkStipendJustify()"></div>
+            <div><label>Justification if different from total</label><textarea id="rec-just"></textarea></div>
+          </div>
+          <div id="stip-flag"></div>
+        </div>
+      </div>
+      <div class="row-actions">
+        <button class="btn ghost" onclick="window.print()">Print / Save PDF (Appendix 'B')</button>
+        <button class="btn" onclick="saveAssessment()">Save to Registry</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============= REGISTRY ============= -->
+  <div id="tab-registry" class="tab-panel hidden">
+    <div class="card">
+      <h2>PSN Registry</h2>
+      <div style="margin-bottom:10px"><input type="text" id="reg-search" placeholder="Search name / PSN No / diagnosis" oninput="renderRegistry()" style="max-width:400px"></div>
+      <table class="registry-table" id="reg-tbl">
+        <thead><tr><th>PSN No</th><th>Name</th><th>Age</th><th>Diagnosis</th><th>Category</th><th>Status</th><th>SBM</th><th>Stipend</th><th>Review</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p id="reg-empty" style="color:var(--muted);text-align:center;padding:20px">No assessments saved yet. Go to <b>New Assessment</b> to create one.</p>
+    </div>
+  </div>
+
+  <!-- ============= FRAMEWORK ============= -->
+  <div id="tab-framework" class="tab-panel hidden">
+    <div class="card">
+      <h2>The four elements of every certification (para 1)</h2>
+      <ol>
+        <li><b>Functional Category</b> — Cat A / B / C — overall support need, from highest domain grade</li>
+        <li><b>Clinical Status</b> — P / T / R — natural history, governs reassessment</li>
+        <li><b>Domain profile</b> — ADL, Mobility, Communication, Cognition (each None/A/B/C)</li>
+        <li><b>Support-Burden Modifier</b> — YES/NO with AT/PA/HM/ES/CS/SA sub-tags → triggers stipend for Cat A/B</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h2>Stipend rule</h2>
+      <p>Cat C → automatic monthly stipend. Cat A / Cat B → stipend only if SBM = YES. Amount calculated from Part III itemised expenditure.</p>
+    </div>
+    <div class="card">
+      <h2>Reassessment schedule (para 9)</h2>
+      <ul>
+        <li><b>P</b> — no routine reassessment; certificate does not expire</li>
+        <li><b>T</b> — reassessed at end of treatment or recovery milestone</li>
+        <li><b>R</b> — reassessed at 12 months (6 months for Delayed Milestones)</li>
+        <li>Parent-requested early reassessment: 8-week SLA</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Retired terminology (para 11)</h2>
+      <table class="registry-table">
+        <thead><tr><th>Retired</th><th>Current equivalent</th></tr></thead>
+        <tbody>
+          <tr><td>Mental Retardation / MR</td><td>Intellectual Disability</td></tr>
+          <tr><td>Slow Learner</td><td>Specific Learning Disorder</td></tr>
+          <tr><td>Backbone Affected</td><td>Named spinal condition</td></tr>
+          <tr><td>Dysfunctional Limbs</td><td>Named diagnosis / Limb Impairment</td></tr>
+          <tr><td>ADHD/Autistic (combined)</td><td>ADHD AND Autism Spectrum Disorder (separate)</td></tr>
+          <tr><td>Dwarfism</td><td>Skeletal Dysplasia</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============ DATA ============
+const DIAGNOSES = [
+  ["Cerebral Palsy","A–C","R until skeletal maturity, then P","Category from GMFCS, MACS, CFCS and cognition."],
+  ["Hemiplegia / Hemiparesis","A–B","R first 2y post-onset, then P","Specify aetiology."],
+  ["Spina Bifida / Myelomeningocele","A–C","P","Assess ambulation, bladder/bowel, hydrocephalus. SBM commonly (PA, HM)."],
+  ["Spinal Cord Injury","A–C","R first year, then P","Complete vs incomplete; level. SBM PA, AT."],
+  ["Traumatic Brain Injury","A–C","R first 2y, then P","Cognitive, motor, behavioural sequelae assessed separately."],
+  ["Paediatric Stroke","A–C","R first 2y, then P","Assess cognition alongside motor."],
+  ["Hydrocephalus (with functioning shunt)","None–C","R in childhood, then P","Certify from function, not from presence of shunt."],
+  ["Microcephaly","A–C","P","A finding. Certify from function of underlying cause."],
+  ["Epilepsy","None–C","R until 2y seizure-free, then P if refractory","Well-controlled with normal cognition → does not qualify."],
+  ["Poliomyelitis (residual)","A–B","P","Post-polio decline → open review."],
+  ["Guillain-Barré / CIDP (residual)","A–B","T during recovery; P if residual",""],
+  ["Delayed Milestones","Pending","R (6-month review)","Mandatory 6-month review while diagnosis clarified."],
+  ["Muscular Dystrophy","A→B→C","P (progressive)","SBM commonly HM, AT. No re-proof at review."],
+  ["Spinal Muscular Atrophy","A→C","P (progressive)","Type-specific trajectory."],
+  ["Myopathy","A–C","P","Confirm by genetics / EMG."],
+  ["Leukodystrophy","B→C","P (progressive)",""],
+  ["Peripheral nerve injury","A–B","T 0–18 months; then P if residual","Reassess NCS/EMG at 6, 12, 18 months."],
+  ["Charcot-Marie-Tooth disease","A–B","P","Category from foot deformity, orthotic need."],
+  ["Motor Neuron Disease (juvenile)","A→C","P (progressive)","SBM HM, PA."],
+  ["Bilateral Talipes Equinovarus (TEV)","None–A","T during Ponseti/bracing; then P or exit","Fully corrected → does not qualify."],
+  ["Developmental Hip Dislocation (DDH)","None–A","T; then P or exit","Fully corrected → does not qualify."],
+  ["Cleft Lip / Palate","None–A","T; then P or exit","Fully repaired → does not qualify."],
+  ["Rickets / Metabolic Bone Deformity","None–A","T; then P or exit",""],
+  ["Kyphosis / Spinal Deformity","A–C","P; T if active treatment","Postural kyphosis → does not qualify."],
+  ["Scoliosis","None–C","R during growth; then P","Postural → does not qualify."],
+  ["Skeletal Dysplasia / Short Stature","A–C","P","Height alone is not disability."],
+  ["Osteogenesis Imperfecta","A–C","P","SBM HM, AT."],
+  ["Arthrogryposis Multiplex Congenita","A–C","P",""],
+  ["Fractures / post-operative","A–B","T","Exit on full recovery."],
+  ["Contractures","A–B","T; then P if fixed",""],
+  ["Amputation (any level)","A–B (rarely C)","T during prosthetic training; then P","Successful ambulation may be Cat A."],
+  ["Congenital Limb Deficiency","A–B","P","SBM AT (replacement cycle)."],
+  ["Juvenile Idiopathic Arthritis","None–C","R during optimisation","In remission → does not qualify."],
+  ["Post-Burns Contractures","A–C","T during reconstruction; then P",""],
+  ["Hearing Impairment","None–C","P (sensorineural); T (glue ear)","Category from aided function."],
+  ["Cochlear Implant recipient","A–B","P","SBM AT (processor)."],
+  ["Auditory Neuropathy Spectrum Disorder","A–C","P","Specialist audiology required."],
+  ["Visual Impairment","A–C","P","Category from best-corrected acuity."],
+  ["Cortical Visual Impairment (CVI)","A–C","R in childhood; then P",""],
+  ["Retinopathy of Prematurity sequelae","A–C","P",""],
+  ["Congenital Cataract / Glaucoma (treated)","None–B","P per residual","Successful treatment with normal vision → does not qualify."],
+  ["Intellectual Disability","A–C","R under 8; P thereafter","Category from adaptive function (Vineland)."],
+  ["Specific Learning Disorder","A","R during school years","Certify only after formal testing."],
+  ["Autism Spectrum Disorder","A–C","R under 8; P thereafter","DSM-5 support level and adaptive function."],
+  ["Attention-Deficit/Hyperactivity Disorder","None–A","R during optimisation","Well-treated at age norms → does not qualify."],
+  ["Down Syndrome","A–C","R in childhood; then P","Medical burden (CHD, thyroid) under SBM."],
+  ["Rett Syndrome","B–C","P (with regression phase R)","SBM HM, PA, SA."],
+  ["Fragile X Syndrome","A–C","R in childhood; then P",""],
+  ["Prader-Willi / Williams / Angelman / CHARGE","A–C","R in childhood; then P","SBM for medical/dietary/behavioural burden."],
+  ["Schizophrenia","A–C","R during optimisation; P if chronic","Distinct from Intellectual Disability."],
+  ["Bipolar / Recurrent Depression / OCD (severe)","None–B","R during optimisation; P if chronic","Well-controlled → does not qualify."],
+  ["Post-Traumatic Stress Disorder (chronic)","None–B","R during treatment","Only chronic disabling PTSD after adequate trial."],
+  ["Conduct Disorder","A–C","R during treatment","SBM SA where applicable."],
+  ["Thalassaemia Major","A–B","P","SBM = YES (HM: transfusion, chelation)."],
+  ["Sickle Cell Disease","A–B","P","SBM = YES (HM)."],
+  ["Haemophilia (moderate/severe)","A–B","P","SBM = YES (HM: factor replacement)."],
+  ["Coeliac Disease","None–A","P (diagnosis) / functional exit possible","SBM = YES (HM: lifelong diet)."],
+  ["Wilson Disease","None–C","T during initial treatment; then P","Do not use 'MR + Physical' label."],
+  ["Cystic Fibrosis","A–C","P (progressive)","SBM = YES (HM)."],
+  ["Chronic Kidney Disease (stage 4–5)","A–C","P (progressive)","SBM = YES (HM: dialysis)."],
+  ["Nephrotic Syndrome (steroid-resistant)","None–B","R during course","SBM HM."],
+  ["Chronic Liver Disease / post-transplant","A–C","P","SBM HM."],
+  ["Congenital Heart Disease (functionally significant)","A–C","P (or R post-surgery)","SBM HM if recurring intervention."],
+  ["Inborn Errors of Metabolism (PKU, MSUD, MPS)","None–C","P (or R in infancy)","SBM HM."],
+  ["Paediatric Malignancy — post-treatment","None–C","T during active treatment; then P if residual",""],
+  ["Neurogenic bladder / bowel","B–C","P","SBM HM, PA. Aetiology to be specified."],
+  ["Ostomy — permanent","A–B","P","SBM = YES (AT: consumables)."],
+  ["Home Ventilation / Tracheostomy dependence","B–C","P","SBM = YES (HM, PA, AT)."]
+];
+
+const RETIRED = [
+  [/mental\s*retard/i, "Intellectual Disability"],
+  [/\bMR\b/, "Intellectual Disability"],
+  [/slow\s*learner/i, "Specific Learning Disorder"],
+  [/backbone\s*affected/i, "Named spinal condition (Spina Bifida, SCI, Scoliosis, etc.)"],
+  [/dysfunctional\s*limbs?/i, "Named diagnosis or 'Limb Impairment'"],
+  [/dwarfism/i, "Skeletal Dysplasia"],
+  [/adhd\s*\/?\s*autistic/i, "ADHD and Autism Spectrum Disorder (separately)"]
+];
+
+const EXPENSES = [
+  "1. Consumables (diapers, wipes, catheters, dressings, ostomy bags)",
+  "2. Nutritional support (gluten-free diet, formula, tube-feed, supplements)",
+  "3. Chronic medication (anti-epileptics, chelation, immunosuppressants)",
+  "4. Recurring medical treatment (transfusion, infusion, dialysis, injections)",
+  "5. Therapy sessions (physio, OT, speech, behavioural, hydrotherapy)",
+  "6. Prosthesis / Orthosis (monthly amortized cost)",
+  "7. Assistive technology (hearing aid batteries, AAC, wheelchair maint., oxygen)",
+  "8. Educational support (shadow aide, resource classroom, special school)",
+  "9. Personal assistance / caregiver (hours beyond age-appropriate)",
+  "10. Transport for treatment (recurring hospital/therapy travel)"
+];
+
+const CAT_LABEL = ["None","Cat A","Cat B","Cat C"];
+const CAT_CLASS = ["","b-a","b-b","b-c"];
+
+// ============ STATE ============
+let store = JSON.parse(localStorage.getItem("psn_registry")||"[]");
+let currentStep = 1;
+
+// ============ TABS ============
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll(".tab-panel").forEach(x=>x.classList.add("hidden"));
+  t.classList.add("active");
+  document.getElementById("tab-"+t.dataset.tab).classList.remove("hidden");
+  if(t.dataset.tab==="registry") renderRegistry();
+  if(t.dataset.tab==="dash") renderDash();
+});
+
+// ============ STEP NAV ============
+function showStep(n){
+  currentStep = Math.max(1,Math.min(3,n));
+  document.querySelectorAll(".step-panel").forEach(p=>p.classList.add("hidden"));
+  document.querySelector(`.step-panel[data-panel="${currentStep}"]`).classList.remove("hidden");
+  document.querySelectorAll(".step").forEach(s=>{
+    const n=+s.dataset.step; s.classList.remove("active","done");
+    if(n===currentStep) s.classList.add("active");
+    else if(n<currentStep) s.classList.add("done");
+  });
+}
+function nextStep(){ showStep(currentStep+1); }
+function prevStep(){ showStep(currentStep-1); }
+
+// ============ DIAGNOSIS PICKER ============
+function suggestDiag(q){
+  const box = document.getElementById("diag-suggest");
+  if(!q || q.length<2){ box.classList.remove("show"); checkRetired(q); return; }
+  const matches = DIAGNOSES.filter(d=>d[0].toLowerCase().includes(q.toLowerCase())).slice(0,8);
+  if(!matches.length){ box.classList.remove("show"); checkRetired(q); return; }
+  box.innerHTML = matches.map(d=>`<div onclick="pickDiag('${d[0].replace(/'/g,"\\'")}')">${d[0]}<span class="typical"> · ${d[1]} · ${d[2]}</span></div>`).join("");
+  box.classList.add("show");
+  checkRetired(q);
+}
+function pickDiag(name){
+  document.getElementById("d-diag").value = name;
+  document.getElementById("diag-suggest").classList.remove("show");
+  showDiagInfo(name);
+  computeCat();
+}
+function showDiagInfo(name){
+  const d = DIAGNOSES.find(x=>x[0]===name);
+  const flags = document.getElementById("diag-flags");
+  if(!d){ flags.innerHTML=""; return; }
+  flags.innerHTML = `<div class="flag ok"><b>${d[0]}</b> — Typical range: <b>${d[1]}</b> · Typical status: <b>${d[2]}</b><br><span style="color:var(--muted)">${d[3]}</span></div>`;
+}
+function checkRetired(q){
+  const flags = document.getElementById("diag-flags");
+  for(const [rx,cur] of RETIRED){
+    if(rx.test(q)){
+      const existing = flags.querySelector(".flag.err");
+      const msg = `<div class="flag err"><b>Retired terminology (para 11)</b>: replace with <b>${cur}</b></div>`;
+      flags.innerHTML = msg;
+      return;
+    }
+  }
+}
+
+// ============ CATEGORY COMPUTATION ============
+function computeCat(){
+  const vals = ["adl","mob","com","cog"].map(n=>{
+    const sel = document.querySelector(`input[name="${n}"]:checked`);
+    return sel ? +sel.value : -1;
+  });
+  const anyGraded = vals.some(v=>v>=0);
+  const maxV = Math.max(...vals);
+  const catEl = document.getElementById("r-cat");
+  const stipEl = document.getElementById("r-stipend");
+  const profEl = document.getElementById("r-profile");
+  const flagsEl = document.getElementById("r-flags");
+
+  if(!anyGraded){ catEl.textContent="—"; stipEl.textContent="—"; profEl.textContent="—"; flagsEl.innerHTML=""; return; }
+
+  catEl.textContent = maxV<=0 ? "Does not qualify" : CAT_LABEL[maxV];
+  profEl.innerHTML = ["ADL","Mob","Com","Cog"].map((n,i)=>`${n}: <b>${vals[i]<0?"—":CAT_LABEL[vals[i]]}</b>`).join(" · ");
+
+  if(maxV===3) stipEl.innerHTML = '<span style="color:var(--accent)">YES (automatic — Cat C)</span>';
+  else if(document.querySelector('input[name="sbm"]:checked')?.value==="YES") stipEl.innerHTML = '<span style="color:var(--warn)">Referred to consultant (Cat A/B + SBM)</span>';
+  else stipEl.textContent = "Not automatic";
+
+  // Mismatch flag vs diagnosis typical range
+  const diag = document.getElementById("d-diag").value;
+  const d = DIAGNOSES.find(x=>x[0]===diag);
+  let flags = "";
+  if(d && maxV>0){
+    const range = d[1];
+    const catCode = CAT_LABEL[maxV].replace("Cat ","");
+    if(!rangeIncludes(range, catCode)){
+      flags += `<div class="flag err">Category <b>${CAT_LABEL[maxV]}</b> is outside typical range <b>${range}</b> for ${d[0]}. Document rationale in clinical justification.</div>`;
+    }
+  }
+  // Multi-domain B upgrade offer (para 7)
+  const bCount = vals.filter(v=>v===2).length;
+  if(bCount>=2 && maxV===2){
+    flags += `<div class="flag">Two or more domains at Cat B (para 7). If interaction produces additional functional loss, specialist may upgrade to Cat C with written rationale.</div>`;
+  }
+  flagsEl.innerHTML = flags;
+  updatePart3Lock();
+}
+
+function rangeIncludes(range, catCode){
+  // "A–C", "None–B", "A–B (rarely C)", "A→B→C", "A", "None to A", "Pending"
+  if(!range || range==="Pending") return true;
+  const codes = "None,A,B,C".split(",");
+  const idx = c=>codes.indexOf(c);
+  const r = range.replace(/\(.*?\)/g,"").replace(/None/gi,"None");
+  const parts = r.split(/[–→\-]| to /).map(s=>s.trim()).filter(Boolean);
+  const nums = parts.map(idx).filter(i=>i>=0);
+  if(!nums.length) return true;
+  const lo=Math.min(...nums), hi=Math.max(...nums);
+  const target = idx(catCode==="None"?"None":catCode);
+  return target>=lo && target<=hi;
+}
+
+function onStatusChange(){
+  const s = document.querySelector('input[name="status"]:checked')?.value;
+  const el = document.getElementById("d-review");
+  const dt = new Date();
+  if(s==="P") el.value = "No routine reassessment (open on reported change)";
+  else if(s==="T") el.value = "End of treatment / recovery milestone";
+  else if(s==="R"){
+    const diag = document.getElementById("d-diag").value;
+    const months = /delayed\s*milestones/i.test(diag) ? 6 : 12;
+    dt.setMonth(dt.getMonth()+months);
+    el.value = dt.toISOString().slice(0,10) + ` (${months} months)`;
+  }
+}
+
+function onSbmChange(){
+  const yes = document.querySelector('input[name="sbm"]:checked')?.value==="YES";
+  document.getElementById("sbm-tags-wrap").classList.toggle("hidden", !yes);
+  computeCat();
+  updatePart3Lock();
+}
+
+function updatePart3Lock(){
+  const maxV = Math.max(...["adl","mob","com","cog"].map(n=>{const s=document.querySelector(`input[name="${n}"]:checked`);return s?+s.value:-1;}));
+  const sbm = document.querySelector('input[name="sbm"]:checked')?.value;
+  const unlock = maxV===3 || sbm==="YES";
+  document.getElementById("part3-lock").classList.toggle("hidden", unlock);
+  document.getElementById("part3-content").classList.toggle("hidden", !unlock);
+}
+
+// ============ PART III EXPENSE TABLE ============
+function buildExpTable(){
+  const tb = document.querySelector("#exp-tbl tbody");
+  tb.innerHTML = EXPENSES.map((e,i)=>`
+    <tr>
+      <td>${e}</td>
+      <td><input type="text" data-exp="${i}" data-f="item"></td>
+      <td><input type="number" data-exp="${i}" data-f="qty" oninput="recalc()"></td>
+      <td class="num"><input type="number" data-exp="${i}" data-f="price" oninput="recalc()"></td>
+      <td class="num" id="row-${i}">Rs. 0</td>
+    </tr>`).join("");
+}
+function recalc(){
+  let total = 0;
+  EXPENSES.forEach((_,i)=>{
+    const q = +document.querySelector(`[data-exp="${i}"][data-f="qty"]`).value || 0;
+    const p = +document.querySelector(`[data-exp="${i}"][data-f="price"]`).value || 0;
+    const line = q*p;
+    document.getElementById("row-"+i).textContent = "Rs. "+line.toLocaleString();
+    total += line;
+  });
+  document.getElementById("exp-total").textContent = "Rs. "+total.toLocaleString();
+  checkStipendJustify();
+}
+function checkStipendJustify(){
+  const total = EXPENSES.reduce((a,_,i)=>{
+    const q = +document.querySelector(`[data-exp="${i}"][data-f="qty"]`)?.value || 0;
+    const p = +document.querySelector(`[data-exp="${i}"][data-f="price"]`)?.value || 0;
+    return a+q*p;
+  },0);
+  const rec = +document.getElementById("rec-stipend").value || 0;
+  const just = document.getElementById("rec-just").value.trim();
+  const flag = document.getElementById("stip-flag");
+  if(rec && rec!==total && !just){
+    flag.innerHTML = `<div class="flag err">Recommended stipend (Rs. ${rec.toLocaleString()}) differs from total (Rs. ${total.toLocaleString()}). Justification required.</div>`;
+  } else flag.innerHTML = "";
+}
+
+// ============ SAVE ============
+function saveAssessment(){
+  const psn = document.getElementById("p-psn").value.trim();
+  const name = document.getElementById("p-name").value.trim();
+  if(!psn || !name){ alert("PSN No and Child Name required"); return; }
+  const vals = ["adl","mob","com","cog"].map(n=>+document.querySelector(`input[name="${n}"]:checked`)?.value || 0);
+  const maxV = Math.max(...vals);
+  const sbm = document.querySelector('input[name="sbm"]:checked')?.value || "NO";
+  const status = document.querySelector('input[name="status"]:checked')?.value || "R";
+  const tags = [...document.querySelectorAll('input[name="sbmtag"]:checked')].map(x=>x.value);
+  const rec = document.getElementById("d-review").value;
+  const rec_stipend = +document.getElementById("rec-stipend").value || 0;
+
+  const rec_obj = {
+    psn, name,
+    dob: document.getElementById("p-dob").value,
+    diag: document.getElementById("d-diag").value,
+    domains: vals,
+    cat: maxV, catLabel: maxV===0?"Does not qualify":CAT_LABEL[maxV],
+    status, sbm, tags,
+    review: rec,
+    stipend: maxV===3 ? "Auto" : (sbm==="YES" ? "Referred" : "None"),
+    stipend_amt: rec_stipend,
+    saved: new Date().toISOString()
+  };
+  const idx = store.findIndex(x=>x.psn===psn);
+  if(idx>=0) store[idx]=rec_obj; else store.push(rec_obj);
+  localStorage.setItem("psn_registry", JSON.stringify(store));
+  alert("Saved. PSN "+psn+" — "+rec_obj.catLabel+" / Status "+status);
+  renderDash();
+}
+
+// ============ DASH & REGISTRY ============
+function renderDash(){
+  document.getElementById("st-total").textContent = store.length;
+  document.getElementById("st-catc").textContent = store.filter(x=>x.cat===3).length;
+  document.getElementById("st-sbm").textContent = store.filter(x=>x.sbm==="YES").length;
+  const today = new Date().toISOString().slice(0,10);
+  const overdue = store.filter(x=>{const d=(x.review||"").slice(0,10); return d && d<today;});
+  document.getElementById("st-overdue").textContent = overdue.length;
+
+  const tb = document.querySelector("#review-tbl tbody");
+  const due = [...store].filter(x=>/^\d{4}-\d{2}-\d{2}/.test(x.review||"")).sort((a,b)=>a.review.localeCompare(b.review));
+  tb.innerHTML = due.length ? due.map(x=>{
+    const d = x.review.slice(0,10);
+    const late = d<today;
+    const soon = !late && (new Date(d)-new Date(today))<1000*60*60*24*60;
+    const cls = late?"b-overdue":(soon?"b-due":"b-ok");
+    const lbl = late?"OVERDUE":(soon?"DUE SOON":"OK");
+    return `<tr><td>${x.psn}</td><td>${x.name}</td><td><span class="badge ${CAT_CLASS[x.cat]}">${x.catLabel}</span></td><td><span class="badge b-${x.status.toLowerCase()}">${x.status}</span></td><td>${d}</td><td><span class="badge ${cls}">${lbl}</span></td></tr>`;
+  }).join("") : `<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:14px">No scheduled reviews.</td></tr>`;
+
+  // dist
+  const dc = [0,0,0,0];
+  store.forEach(x=>dc[x.cat]++);
+  const total = store.length||1;
+  document.getElementById("dist").innerHTML = ["None","Cat A","Cat B","Cat C"].map((n,i)=>{
+    const pct = Math.round(dc[i]/total*100);
+    return `<div style="margin:6px 0"><div style="font-size:12px;margin-bottom:2px">${n} — ${dc[i]} (${pct}%)</div><div style="background:#eee;border-radius:3px;height:14px"><div style="background:var(--brand);width:${pct}%;height:100%;border-radius:3px"></div></div></div>`;
+  }).join("");
+}
+
+function renderRegistry(){
+  const q = document.getElementById("reg-search").value.toLowerCase();
+  const tb = document.querySelector("#reg-tbl tbody");
+  const rows = store.filter(x=>!q||x.name.toLowerCase().includes(q)||x.psn.toLowerCase().includes(q)||(x.diag||"").toLowerCase().includes(q));
+  document.getElementById("reg-empty").style.display = store.length?"none":"block";
+  tb.innerHTML = rows.map(x=>{
+    const age = x.dob ? Math.floor((new Date()-new Date(x.dob))/(365.25*24*3600*1000)) : "—";
+    return `<tr>
+      <td>${x.psn}</td><td>${x.name}</td><td>${age}</td><td>${x.diag||"—"}</td>
+      <td><span class="badge ${CAT_CLASS[x.cat]}">${x.catLabel}</span></td>
+      <td><span class="badge b-${x.status.toLowerCase()}">${x.status}</span></td>
+      <td>${x.sbm==="YES"?`<span class="badge b-b">YES ${x.tags.join(",")}</span>`:"NO"}</td>
+      <td>${x.stipend}${x.stipend_amt?` · Rs.${x.stipend_amt.toLocaleString()}`:""}</td>
+      <td>${(x.review||"").slice(0,10)||"—"}</td>
+    </tr>`;
+  }).join("");
+}
+
+// ============ SEED DEMO DATA ============
+if(!store.length){
+  store = [
+    {psn:"PSN-1024",name:"Ahmed Raza",dob:"2018-03-12",diag:"Cerebral Palsy",domains:[2,2,1,1],cat:2,catLabel:"Cat B",status:"R",sbm:"YES",tags:["PA","HM"],review:new Date(Date.now()+86400000*45).toISOString().slice(0,10),stipend:"Referred",stipend_amt:18000,saved:new Date().toISOString()},
+    {psn:"PSN-1025",name:"Fatima Khan",dob:"2015-08-01",diag:"Thalassaemia Major",domains:[1,0,0,0],cat:1,catLabel:"Cat A",status:"P",sbm:"YES",tags:["HM"],review:"No routine reassessment (open on reported change)",stipend:"Referred",stipend_amt:25000,saved:new Date().toISOString()},
+    {psn:"PSN-1026",name:"Bilal Hassan",dob:"2012-11-20",diag:"Muscular Dystrophy",domains:[3,3,1,1],cat:3,catLabel:"Cat C",status:"P",sbm:"YES",tags:["HM","PA","AT"],review:"No routine reassessment (open on reported change)",stipend:"Auto",stipend_amt:35000,saved:new Date().toISOString()},
+    {psn:"PSN-1027",name:"Ayesha Malik",dob:"2019-06-15",diag:"Autism Spectrum Disorder",domains:[1,0,2,2],cat:2,catLabel:"Cat B",status:"R",sbm:"YES",tags:["ES","SA"],review:new Date(Date.now()-86400000*10).toISOString().slice(0,10),stipend:"Referred",stipend_amt:12000,saved:new Date().toISOString()},
+    {psn:"PSN-1028",name:"Hamza Sheikh",dob:"2016-02-28",diag:"Bilateral Talipes Equinovarus (TEV)",domains:[0,1,0,0],cat:1,catLabel:"Cat A",status:"T",sbm:"NO",tags:[],review:"End of treatment / recovery milestone",stipend:"None",stipend_amt:0,saved:new Date().toISOString()}
+  ];
+  localStorage.setItem("psn_registry", JSON.stringify(store));
+}
+
+// ============ INIT ============
+buildExpTable();
+renderDash();
+document.getElementById("d-date").value = new Date().toISOString().slice(0,10);
+</script>
+</body>
+</html>
